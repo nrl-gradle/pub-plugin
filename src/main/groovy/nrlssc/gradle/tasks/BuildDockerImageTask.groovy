@@ -15,36 +15,18 @@ import org.gradle.api.tasks.TaskState
  */
 class BuildDockerImageTask extends DockerTask {
 
-    static BuildDockerImageTask createFor(Project project)
-    {
-        BuildDockerImageTask task = project.tasks.create("buildDockerImage", BuildDockerImageTask.class)
-        task.group = PubPlugin.PUB_GROUP
-        task.description = 'Creates a Docker Image and tags it, using local docker commands (must be on PATH)'
-
-        task.onlyIf {
+    BuildDockerImageTask(){
+        this.group = PubPlugin.PUB_GROUP
+        this.description = 'Creates a Docker Image and tags it, using local docker commands (must be on PATH)'
+        this.onlyIf {
             String df = 'Dockerfile'
-            if(task.dockerfile != null){
-                df = task.dockerfile
+            if(this.config.dockerfile.getOrNull() != null){
+                df = this.config.dockerfile.getOrNull()
             }
-            File dfile = project.file(task.contextPath + '/' + df)
+            File dfile = project.file(this.config.context.getOrElse('.') + '/' + df)
             dfile.exists()
         }
 
-        return task
-    }
-
-    @Input
-    String contextPath = "."
-    @Input
-    @Optional
-    String dockerfile = null
-
-    void contextPath(String path){
-        this.contextPath = path
-    }
-
-    void dockerfile(String fileName){
-        this.dockerfile = fileName
     }
 
 
@@ -52,9 +34,11 @@ class BuildDockerImageTask extends DockerTask {
     void run()    {
         String dockerCmd = project.getProperties().getOrDefault("dockerCommand", "docker")
         String extraBuildFlags = project.getProperties().getOrDefault("dockerBuildArgs", "")
+        String labels = "--label mil.navy.nrlssc.gradle=true"
         logger.info("Building docker images")
         String msg = "Successfully built docker image for " + project.getName() + " with tags:\n"
-        String cmd = "$dockerCmd build $extraBuildFlags "
+        String targFlag = this.config.target.getOrNull()  == null ? '' : "--target=${this.config.target.getOrNull()}"
+        String cmd = "$dockerCmd build $extraBuildFlags $targFlag $labels "
 
 
 
@@ -87,10 +71,10 @@ class BuildDockerImageTask extends DockerTask {
         }
         else {
             logger.debug('docker build')
-            if(dockerfile != null){
-                cmd += " -f $dockerfile"
+            if(this.config.dockerfile.getOrNull() != null){
+                cmd += " -f ${config.dockerfile.getOrNull()}"
             }
-            cmd += " " + contextPath
+            cmd += " " + config.context.getOrElse('.')
 
             execute(cmd, null, "ERROR:")
             println(msg)

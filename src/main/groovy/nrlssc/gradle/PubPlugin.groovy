@@ -1,12 +1,11 @@
 package nrlssc.gradle
 
-import nrlssc.gradle.extensions.PubConfig
+import nrlssc.gradle.extensions.DockerConfig
 import nrlssc.gradle.extensions.PubExtension
-import nrlssc.gradle.extensions.RepoConfig
-import nrlssc.gradle.helpers.PropertyName
 import nrlssc.gradle.tasks.BuildDockerImageTask
 import nrlssc.gradle.tasks.PublishDockerImageTask
 import nrlssc.gradle.tasks.PublishYumTask
+import nrlssc.gradle.tasks.ScanDockerImageTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -15,6 +14,7 @@ import org.gradle.api.artifacts.PublishArtifact
 import org.gradle.api.publish.ivy.IvyPublication
 import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.api.tasks.TaskState
+import org.gradle.util.internal.ConfigureUtil
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
@@ -25,6 +25,9 @@ class PubPlugin implements Plugin<Project>{
     public static final String YUM_CONFIG = 'yumArchives'
     public static final String DIST_CONFIG = 'distributions'
 
+    public static final PUBLISH_DOCKER_TASK = 'publishDockerImage'
+    public static final BUILD_DOCKER_TASK = 'buildDockerImage'
+    public static final SCAN_DOCKER_TASK = 'scanDockerImage'
 
     @Override
     void apply(Project project) {
@@ -32,15 +35,43 @@ class PubPlugin implements Plugin<Project>{
         project.pluginManager.apply('maven-publish')
         project.pluginManager.apply('ivy-publish')
 
+
+
         Configuration yumConfig = project.configurations.create(YUM_CONFIG)
 
+        project.tasks.register(BUILD_DOCKER_TASK){
+            it.group = PUB_GROUP
+            it.dependsOn(project.tasks.withType(BuildDockerImageTask))
+        }
+        Task pubDocker = project.tasks.register(PUBLISH_DOCKER_TASK){
+            it.group = PUB_GROUP
+            it.dependsOn(project.tasks.withType(PublishDockerImageTask))
+        }.get()
+        Task scanTask = project.tasks.register(SCAN_DOCKER_TASK){
+            it.group = PUB_GROUP
+            it.dependsOn(project.tasks.withType(ScanDockerImageTask))
+        }.get()
 
-        BuildDockerImageTask bdtask = BuildDockerImageTask.createFor(project)
-        PublishDockerImageTask pdtask = PublishDockerImageTask.createFor(project, bdtask)
+        project.tasks.matching {it.name === 'build'}.configureEach {
+            it.dependsOn(scanTask)
+        }
 
+        pubEx.docker.configureEach {
+            PublishDockerImageTask.createFor(project, it)
+        }
+
+        project.afterEvaluate {
+            if (pubEx.docker.size() == 0) {
+                PublishDockerImageTask.createFor(project, project.objects.newInstance(DockerConfig, project.name))
+            }
+        }
 
         PublishYumTask ptask = PublishYumTask.createFor(project)
-        project.tasks.getByName('publish').dependsOn(ptask)
+
+        project.tasks.matching {it.name === 'publish'}.configureEach {
+            it.dependsOn(ptask)
+            it.dependsOn(pubDocker)
+        }
 
         project.gradle.taskGraph.whenReady {
             for (Task tsk : project.gradle.taskGraph.getAllTasks()) {
@@ -72,26 +103,6 @@ class PubPlugin implements Plugin<Project>{
         project.gradle.projectsEvaluated {
 
             PubExtension ext = project.extensions.getByType(PubExtension)
-
-            if(!bdtask.getTags().isEmpty())
-            {
-                boolean skipDocker = true
-                for(PubConfig pc : ext.getPubConfigs())
-                {
-                    for(RepoConfig rc : pc.getDockerRepos()){
-                        if(rc.publish){
-                            skipDocker = false
-                            break
-                        }
-                    }
-                    if(!skipDocker){
-                        break
-                    }
-                }
-                if(!skipDocker) {
-                    project.tasks.getByName('publish').dependsOn(pdtask)
-                }
-            }
 
             try {
                 ext.publishType = project.hgit.isReleaseBranch(project.hgit.fetchBranch()) ? 'release' : 'snapshot'

@@ -1,24 +1,49 @@
 package nrlssc.gradle.tasks
 
 import nrlssc.gradle.PubPlugin
+import nrlssc.gradle.extensions.DockerConfig
 import nrlssc.gradle.extensions.PubConfig
 import nrlssc.gradle.extensions.PubExtension
 import nrlssc.gradle.extensions.RepoConfig
 import org.gradle.api.Project
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.TaskAction
 
 
 /**
  * Created by scraft on 10/01/2024.
  */
-class PublishDockerImageTask extends DockerTask {
+abstract class PublishDockerImageTask extends DockerTask {
 
-    static PublishDockerImageTask createFor(Project project, BuildDockerImageTask buildTask)
+
+    @Internal
+    BuildDockerImageTask buildTask;
+
+
+    PublishDockerImageTask(){
+        this.group = PubPlugin.PUB_GROUP
+        this.description = 'Creates a Docker Image and publishes it, using local docker commands (must be on PATH)'
+    }
+
+
+    static PublishDockerImageTask createFor(Project project, DockerConfig config)
     {
-        PublishDockerImageTask task = project.tasks.create("publishDockerImage", PublishDockerImageTask.class)
-        task.group = PubPlugin.PUB_GROUP
-        task.description = 'Creates a Docker Image and publishes it, using local docker commands (must be on PATH)'
-        task.dependsOn buildTask
+        String name = config.name == null ? project.name : config.name
+        String buildTaskName = "docker-${name}-build"
+        String pubTaskName = "docker-${name}-publish"
+
+        PublishDockerImageTask task = (PublishDockerImageTask)project.tasks.register(pubTaskName, PublishDockerImageTask.class).get()
+        task.config = config
+
+        task.buildTask = (BuildDockerImageTask)(project.tasks.names.contains(buildTaskName) ? project.tasks.named(buildTaskName) : project.tasks.register(buildTaskName, BuildDockerImageTask.class).get())
+        task.buildTask.config = config
+
+        ScanDockerImageTask.createFor(project, task.buildTask, config)
+
+        task.dependsOn task.buildTask
+        task.onlyIf { !getTags().isEmpty() }
         task.onlyIf { buildTask.didWork }
 
         return task
@@ -35,11 +60,19 @@ class PublishDockerImageTask extends DockerTask {
             for(RepoConfig repoConfig : pubConfig.getDockerRepos())
             {
                 String repoKey = repoConfig.key
-                String tagRoot = repoKey + '/' + project.group.toString().replaceAll(/\./, /\//).toLowerCase() + '/' + project.getName().toLowerCase() + ':'
-                List<String> tagVers = new ArrayList<>()
-                tagVers.add('latest')
-                tagVers.add(project.getVersion() + '')
-                tagVers.addAll(pubExt.getExtraDockerTagVersions())
+                if(!repoConfig.publish) {
+                    logger.lifecycle("Repo $repoKey has disabled publishing, skipping ${this.name}")
+                    continue
+                }
+
+                List<String> pushTags = new ArrayList<>();
+                for(String tag : getTags()){
+                    if(tag.startsWith(repoConfig.key))
+                    {
+                        pushTags.add(tag)
+                    }
+                }
+
 
                 if(pubConfig.username == null || pubConfig.username.length() == 0 ||
                 pubConfig.password == null || pubConfig.password.length() == 0){
@@ -57,10 +90,10 @@ class PublishDockerImageTask extends DockerTask {
 
 
                 String msg = "Successfully pushed docker images to registry for " + project.getName() + " with tags:\n"
-                for(String tagVer : tagVers) {
+                for(String tag : pushTags) {
                     logger.debug('docker push ')
-                    execute("docker push $tagRoot$tagVer", null, "Error response from daemon")
-                    msg += "    $tagRoot$tagVer\n"
+                    execute("docker push $tag", null, "Error response from daemon")
+                    msg += "    $tag\n"
                 }
 
                 println(msg)

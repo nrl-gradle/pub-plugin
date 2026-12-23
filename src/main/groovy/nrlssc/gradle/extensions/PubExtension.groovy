@@ -1,18 +1,23 @@
 package nrlssc.gradle.extensions
 
+import org.gradle.api.Action
+import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.Project
+import org.gradle.api.provider.Property
 import org.gradle.util.internal.ConfigureUtil
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
-class PubExtension {
+import javax.inject.Inject
+
+abstract class PubExtension {
     private static Logger logger = LoggerFactory.getLogger(PubExtension.class)
     private Project project
     
     String publishType = 'release' //'release' or 'snapshot'
 
 
-    
+    @Inject
     PubExtension(Project proj)
     {
         this.project = proj
@@ -111,9 +116,26 @@ class PubExtension {
     }
 
     List<String> extraDockerTagVersions = new ArrayList<>();
-
     void dockerTagVersion(String versionID){
         extraDockerTagVersions.add(versionID);
     }
+
+    abstract NamedDomainObjectContainer<DockerConfig> getDocker()
+
+    void docker(Action<? super NamedDomainObjectContainer<DockerConfig>> action){
+        action.execute(docker)
+    }
+
+//    List<DockerConfig> dockerConfigs = new ArrayList<>();
+//    void docker(Closure closure)
+//    {
+//        docker(ConfigureUtil.configure(closure, new DockerConfig()))
+//    }
+//
+//    void docker(DockerConfig config)
+//    {
+//        dockerConfigs.add(config)
+//    }
+
 
 }

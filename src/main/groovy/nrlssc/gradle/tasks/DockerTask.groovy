@@ -1,5 +1,6 @@
 package nrlssc.gradle.tasks
 
+import nrlssc.gradle.extensions.DockerConfig
 import nrlssc.gradle.extensions.PubConfig
 import nrlssc.gradle.extensions.PubExtension
 import nrlssc.gradle.extensions.RepoConfig
@@ -10,9 +11,14 @@ import java.nio.charset.StandardCharsets
 
 abstract class DockerTask extends DefaultTask {
 
-    //TODO finish this multi-use capability
+    @Internal
+    abstract DockerConfig config
+
     @Internal
     List<String> getTags(){
+        String group = config.group.getOrNull() == null ? project.group.toString().replaceAll(/\./, /\//).toLowerCase() : config.group.getOrNull().toLowerCase()
+        String name = config.name == null ? project.getName().toLowerCase() : config.name.toLowerCase()
+        name = group + "/" + name
         List<String> tags = new ArrayList<>()
 
         PubExtension pubExt = project.extensions.getByType(PubExtension.class)
@@ -22,8 +28,7 @@ abstract class DockerTask extends DefaultTask {
             for(RepoConfig repoConfig : pubConfig.getDockerRepos())
             {
                 String repoKey = repoConfig.key
-                String tagRoot = repoKey + '/' + project.group.toString().replaceAll(/\./, /\//).toLowerCase() + '/' + project.getName().toLowerCase()
-                List<String> tagVers = new ArrayList<>()
+                String tagRoot = repoKey + '/' + name
                 tags.add("$tagRoot:latest")
                 tags.add("$tagRoot:${project.getVersion()}")
                 if(pubExt.getExtraDockerTagVersions() != null){
