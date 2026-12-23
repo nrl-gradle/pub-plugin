@@ -39,12 +39,13 @@ abstract class PublishDockerImageTask extends DockerTask {
 
         task.buildTask = (BuildDockerImageTask)(project.tasks.names.contains(buildTaskName) ? project.tasks.named(buildTaskName) : project.tasks.register(buildTaskName, BuildDockerImageTask.class).get())
         task.buildTask.config = config
+        config.buildTask = task.buildTask
 
         ScanDockerImageTask.createFor(project, task.buildTask, config)
 
         task.dependsOn task.buildTask
-        task.onlyIf { !getTags().isEmpty() }
-        task.onlyIf { buildTask.didWork }
+//        task.onlyIf { !getTags().isEmpty() }
+//        task.onlyIf { buildTask.didWork }
 
         return task
     }

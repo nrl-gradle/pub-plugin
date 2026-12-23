@@ -130,4 +130,48 @@ class PubConfig {
 
 
 
+
+    String getName() {
+        return name
+    }
+
+    void setName(String name) {
+        this.name = name
+    }
+
+    String getUrl() {
+        return url
+    }
+
+    void setUrl(String url) {
+        this.url = url
+    }
+
+    String getUsername() {
+        return username
+    }
+
+    void setUsername(String username) {
+        this.username = username
+    }
+
+    String getPassword() {
+        return password
+    }
+
+    void setPassword(String password) {
+        this.password = password
+    }
+
+    String getPattern() {
+        return pattern
+    }
+
+    void setPattern(String pattern) {
+        this.pattern = pattern
+    }
+//endregion configure repos
+
+
+
 }
