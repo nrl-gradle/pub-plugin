@@ -115,27 +115,6 @@ abstract class PubExtension {
         }
     }
 
-    List<String> extraDockerTagVersions = new ArrayList<>();
-    void dockerTagVersion(String versionID){
-        extraDockerTagVersions.add(versionID);
-    }
-
-    abstract NamedDomainObjectContainer<DockerConfig> getDocker()
-
-    void docker(Action<? super NamedDomainObjectContainer<DockerConfig>> action){
-        action.execute(docker)
-    }
-
-//    List<DockerConfig> dockerConfigs = new ArrayList<>();
-//    void docker(Closure closure)
-//    {
-//        docker(ConfigureUtil.configure(closure, new DockerConfig()))
-//    }
-//
-//    void docker(DockerConfig config)
-//    {
-//        dockerConfigs.add(config)
-//    }
 
 
 }

@@ -16,7 +16,6 @@ import org.gradle.api.tasks.TaskState
 class BuildDockerImageTask extends DockerTask {
 
     BuildDockerImageTask(){
-        this.group = PubPlugin.PUB_GROUP
         this.description = 'Creates a Docker Image and tags it, using local docker commands (must be on PATH)'
         this.onlyIf {
             String df = 'Dockerfile'

@@ -23,7 +23,6 @@ abstract class PublishDockerImageTask extends DockerTask {
 
 
     PublishDockerImageTask(){
-        this.group = PubPlugin.PUB_GROUP
         this.description = 'Creates a Docker Image and publishes it, using local docker commands (must be on PATH)'
     }
 

@@ -1,6 +1,7 @@
 package nrlssc.gradle
 
 import nrlssc.gradle.extensions.DockerConfig
+import nrlssc.gradle.extensions.DockerExtension
 import nrlssc.gradle.extensions.PubExtension
 import nrlssc.gradle.tasks.BuildDockerImageTask
 import nrlssc.gradle.tasks.PublishDockerImageTask
@@ -24,16 +25,19 @@ class PubPlugin implements Plugin<Project>{
     private static Logger logger = LoggerFactory.getLogger(PubPlugin.class)
 
     public static final String PUB_GROUP = 'publishing'
+    public static final String DOCKER_GROUP = 'docker'
+
     public static final String YUM_CONFIG = 'yumArchives'
     public static final String DIST_CONFIG = 'distributions'
 
-    public static final PUBLISH_DOCKER_TASK = 'publishDockerImage'
-    public static final BUILD_DOCKER_TASK = 'buildDockerImage'
-    public static final SCAN_DOCKER_TASK = 'scanDockerImage'
+    public static final PUBLISH_DOCKER_TASK = 'dockerPublish'
+    public static final BUILD_DOCKER_TASK = 'dockerBuild'
+    public static final SCAN_DOCKER_TASK = 'dockerScan'
 
     @Override
     void apply(Project project) {
         PubExtension pubEx = project.extensions.create("pub", PubExtension, project)
+        DockerExtension dockEx = project.extensions.create("docker", DockerExtension, project)
         project.pluginManager.apply('maven-publish')
         project.pluginManager.apply('ivy-publish')
 
@@ -42,15 +46,15 @@ class PubPlugin implements Plugin<Project>{
         Configuration yumConfig = project.configurations.create(YUM_CONFIG)
 
         project.tasks.register(BUILD_DOCKER_TASK){
-            it.group = PUB_GROUP
+            it.group = DOCKER_GROUP
             it.dependsOn(project.tasks.withType(BuildDockerImageTask))
         }
         Task pubDocker = project.tasks.register(PUBLISH_DOCKER_TASK){
-            it.group = PUB_GROUP
+            it.group = DOCKER_GROUP
             it.dependsOn(project.tasks.withType(PublishDockerImageTask))
         }.get()
         Task scanTask = project.tasks.register(SCAN_DOCKER_TASK){
-            it.group = PUB_GROUP
+            it.group = DOCKER_GROUP
             it.dependsOn(project.tasks.withType(ScanDockerImageTask))
         }.get()
 
@@ -58,12 +62,12 @@ class PubPlugin implements Plugin<Project>{
             it.dependsOn(scanTask)
         }
 
-        pubEx.docker.configureEach {
+        dockEx.images.configureEach {
             PublishDockerImageTask.createFor(project, it)
         }
 
         project.afterEvaluate {
-            if (pubEx.docker.size() == 0) {
+            if (dockEx.images.size() == 0) {
                 PublishDockerImageTask.createFor(project, project.objects.newInstance(DockerConfig, project.name))
             }
         }

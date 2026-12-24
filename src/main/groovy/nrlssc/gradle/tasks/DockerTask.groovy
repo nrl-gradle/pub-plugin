@@ -1,6 +1,8 @@
 package nrlssc.gradle.tasks
 
+import nrlssc.gradle.PubPlugin
 import nrlssc.gradle.extensions.DockerConfig
+import nrlssc.gradle.extensions.DockerExtension
 import nrlssc.gradle.extensions.PubConfig
 import nrlssc.gradle.extensions.PubExtension
 import nrlssc.gradle.extensions.RepoConfig
@@ -10,6 +12,10 @@ import org.gradle.api.tasks.Internal
 import java.nio.charset.StandardCharsets
 
 abstract class DockerTask extends DefaultTask {
+
+    DockerTask(){
+        this.group = PubPlugin.DOCKER_GROUP
+    }
 
     @Internal
     abstract DockerConfig config
@@ -22,6 +28,7 @@ abstract class DockerTask extends DefaultTask {
         List<String> tags = new ArrayList<>()
 
         PubExtension pubExt = project.extensions.getByType(PubExtension.class)
+        DockerExtension dockExt = project.extensions.getByType(DockerExtension.class)
 
         for(PubConfig pubConfig : pubExt.getPubConfigs())
         {
@@ -31,8 +38,8 @@ abstract class DockerTask extends DefaultTask {
                 String tagRoot = repoKey + '/' + name
                 tags.add("$tagRoot:latest")
                 tags.add("$tagRoot:${project.getVersion()}")
-                if(pubExt.getExtraDockerTagVersions() != null){
-                    for(String extra : pubExt.getExtraDockerTagVersions()){
+                if(dockExt.getExtraTags() != null && dockExt.getExtraTags().getOrElse([]).size() > 0){
+                    for(String extra : dockExt.getExtraTags().getOrElse([])){
                         tags.add("$tagRoot:$extra")
                     }
                 }

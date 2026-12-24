@@ -2,6 +2,7 @@ package nrlssc.gradle.tasks
 
 import nrlssc.gradle.PubPlugin
 import nrlssc.gradle.extensions.DockerConfig
+import nrlssc.gradle.extensions.DockerExtension
 import nrlssc.gradle.extensions.PubConfig
 import nrlssc.gradle.extensions.PubExtension
 import nrlssc.gradle.extensions.RepoConfig
@@ -22,7 +23,6 @@ class ScanDockerImageTask extends DockerTask {
     BuildDockerImageTask buildTask
 
     ScanDockerImageTask(){
-        this.group = PubPlugin.PUB_GROUP
         this.description = 'Uses XRay to scan a Docker image, using local jf commands (must be on PATH)'
     }
 
@@ -33,7 +33,7 @@ class ScanDockerImageTask extends DockerTask {
         task.config = config
         task.dependsOn buildTask
         task.onlyIf { buildTask.didWork }
-        task.onlyIf { config.scan.getOrElse(false) }
+        task.onlyIf { project.extensions.getByType(DockerExtension).scan.getOrElse(false) }
         task.outputs.upToDateWhen { false }
         return task
     }
