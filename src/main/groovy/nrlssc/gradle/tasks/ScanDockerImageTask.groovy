@@ -46,14 +46,17 @@ class ScanDockerImageTask extends DockerTask {
     @TaskAction
     void run()
     {
-        String jf = project.properties.containsKey('jfPath') ? project.property('jfPath') : 'jf';
+        DockerExtension dockExt = project.extensions.getByType(DockerExtension)
+        String jf = project.properties.containsKey('jfPath') ? project.property('jfPath') : 'jf'
+        String credsParams = dockExt.scanUrl.getOrElse(null) == null ? '' : "--url ${dockExt.scanUrl.getOrElse(null)}"
+        credsParams += dockExt.scanToken.getOrElse(null) == null ? '' : " --access-token ${dockExt.scanToken.getOrElse(null)}"
         String im = buildTask.getTags().first()
         logger.lifecycle("Scanning $im")
-        logger.lifecycle(execute("$jf docker scan $im", null, null))
+        logger.lifecycle(execute("$jf docker scan $im $credsParams", null, null))
 
         if(outputFile != null){
             outputFile.parentFile.mkdirs()
-            outputFile.text = execute("$jf docker scan $im --format=json", null, null)
+            outputFile.text = execute("$jf docker scan $im $credsParams --format=json", null, null)
         }
 
     }

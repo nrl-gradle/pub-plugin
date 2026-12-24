@@ -19,11 +19,13 @@ abstract class DockerExtension {
     }
 
     abstract ListProperty<String> getExtraTags()
-    void extraTag(String versionID){
-        extraTags.add(versionID)
+    void extraTag(String tag){
+        extraTags.add(tag)
     }
 
     abstract Property<Boolean> getScan()
+    abstract Property<String> getScanUrl()
+    abstract Property<String> getScanToken()
 
     abstract NamedDomainObjectContainer<DockerConfig> getImages()
 
